@@ -1,0 +1,263 @@
+/* ---- Note color themes ------------------------------------------------ */
+.note--yellow { --note-bg: #fff59d; --note-bar: #fbe88a; }
+.note--pink   { --note-bg: #f8bbd0; --note-bar: #f3a9c4; }
+.note--blue   { --note-bg: #b3e5fc; --note-bar: #9fdcf7; }
+.note--green  { --note-bg: #c5e8b7; --note-bar: #b4e0a3; }
+
+/* ---- Layout ----------------------------------------------------------- */
+* { box-sizing: border-box; }
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--note-bg);
+  color: #3a342e;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  overflow: hidden;
+  cursor: default;
+}
+
+/* ---- Toolbar ---------------------------------------------------------- */
+.toolbar {
+  -webkit-app-region: drag;
+  display: flex;
+  align-items: center;
+  flex: 0 0 30px;
+  padding: 0 6px;
+  background: var(--note-bar);
+}
+
+.toolbar__group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  position: relative;
+}
+
+.toolbar__spacer {
+  flex: 1;
+}
+
+.btn {
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #3a342e;
+  opacity: 0.5;
+  cursor: pointer;
+  transition: opacity 0.12s ease, background 0.12s ease;
+}
+
+.btn:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.btn svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+/* Color picker button + swatches */
+.color-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.3);
+  background: conic-gradient(
+    #fff59d 0 25%,
+    #f8bbd0 0 50%,
+    #b3e5fc 0 75%,
+    #c5e8b7 0 100%
+  );
+}
+
+.palette {
+  -webkit-app-region: no-drag;
+  position: absolute;
+  top: 26px;
+  left: 0;
+  display: flex;
+  gap: 6px;
+  padding: 7px;
+  border-radius: 8px;
+  background: var(--note-bar);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  z-index: 10;
+}
+
+.palette[hidden] {
+  display: none;
+}
+
+.swatch {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.swatch:hover {
+  transform: scale(1.15);
+}
+
+.swatch--yellow { background: #fff59d; }
+.swatch--pink   { background: #f8bbd0; }
+.swatch--blue   { background: #b3e5fc; }
+.swatch--green  { background: #c5e8b7; }
+
+/* Pin button: rotated + faded when unpinned, upright + solid when pinned */
+#pinBtn svg {
+  transition: transform 0.15s ease;
+}
+
+#pinBtn:not(.active) svg {
+  transform: rotate(-42deg);
+}
+
+#pinBtn.active {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.14);
+}
+
+/* ---- Note body -------------------------------------------------------- */
+.body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.editor,
+.preview {
+  flex: 1;
+  width: 100%;
+  padding: 12px 14px;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.55;
+  color: inherit;
+}
+
+.editor {
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+}
+
+.editor::placeholder {
+  color: rgba(0, 0, 0, 0.32);
+}
+
+.preview {
+  overflow-y: auto;
+  cursor: text;
+  word-wrap: break-word;
+}
+
+.preview[hidden],
+.editor[hidden] {
+  display: none;
+}
+
+/* ---- Rendered markdown ------------------------------------------------ */
+.preview > :first-child { margin-top: 0; }
+.preview > :last-child { margin-bottom: 0; }
+
+.preview h1,
+.preview h2,
+.preview h3,
+.preview h4 {
+  margin: 0.6em 0 0.3em;
+  line-height: 1.25;
+}
+
+.preview h1 { font-size: 1.4em; }
+.preview h2 { font-size: 1.2em; }
+.preview h3 { font-size: 1.05em; }
+.preview h4 { font-size: 1em; }
+
+.preview p { margin: 0.4em 0; }
+
+.preview ul,
+.preview ol {
+  margin: 0.4em 0;
+  padding-left: 1.4em;
+}
+
+.preview li { margin: 0.15em 0; }
+
+.preview a { color: #1d6fa5; }
+
+.preview code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  background: rgba(0, 0, 0, 0.09);
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.preview pre {
+  background: rgba(0, 0, 0, 0.09);
+  padding: 9px 11px;
+  border-radius: 6px;
+  overflow-x: auto;
+}
+
+.preview pre code {
+  background: none;
+  padding: 0;
+}
+
+.preview blockquote {
+  margin: 0.5em 0;
+  padding-left: 0.8em;
+  border-left: 3px solid rgba(0, 0, 0, 0.22);
+  color: rgba(58, 52, 46, 0.78);
+}
+
+.preview hr {
+  border: none;
+  border-top: 1px solid rgba(0, 0, 0, 0.2);
+  margin: 0.8em 0;
+}
+
+.preview img {
+  max-width: 100%;
+}
+
+/* ---- Scrollbars ------------------------------------------------------- */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.32);
+  background-clip: content-box;
+}

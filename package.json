@@ -1,0 +1,16 @@
+{
+  "name": "sticky-notes",
+  "version": "1.0.0",
+  "description": "A lightweight cross-platform sticky note desktop app built with Electron",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^42.1.0"
+  },
+  "dependencies": {
+    "marked": "^18.0.4"
+  }
+}
