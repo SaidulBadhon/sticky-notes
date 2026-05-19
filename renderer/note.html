@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; font-src 'self';"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self';"
     />
     <title>Sticky Note</title>
     <link rel="stylesheet" href="note.css" />
@@ -58,15 +58,9 @@
     </header>
 
     <main class="body">
-      <textarea
-        class="editor"
-        id="editor"
-        placeholder="Write something…"
-        spellcheck="false"
-      ></textarea>
-      <div class="preview" id="preview" hidden></div>
+      <div class="editor" id="editor"></div>
     </main>
 
-    <script src="note.js"></script>
+    <script src="note.bundle.js"></script>
   </body>
 </html>

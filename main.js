@@ -91,7 +91,7 @@ function createNoteWindow(note) {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false, // preload requires the 'marked' module
+      sandbox: true,
     },
   };
   if (Number.isFinite(note.bounds.x) && Number.isFinite(note.bounds.y)) {
@@ -101,6 +101,10 @@ function createNoteWindow(note) {
 
   const win = new BrowserWindow(opts);
   windows.set(note.id, win);
+
+  // The note is a fixed single-page window: never navigate or spawn windows.
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (event) => event.preventDefault());
 
   // Show the note on every Space and over full-screen apps (macOS only).
   if (isMac) {

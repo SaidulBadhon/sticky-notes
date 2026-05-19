@@ -1,5 +1,9 @@
-const editor = document.getElementById('editor');
-const preview = document.getElementById('preview');
+import { Editor } from '@tiptap/core';
+import StarterKit from '@tiptap/starter-kit';
+import { Placeholder } from '@tiptap/extensions';
+import { Markdown } from 'tiptap-markdown';
+
+const editorEl = document.getElementById('editor');
 const palette = document.getElementById('palette');
 const colorBtn = document.getElementById('colorBtn');
 const pinBtn = document.getElementById('pinBtn');
@@ -8,29 +12,23 @@ const deleteBtn = document.getElementById('deleteBtn');
 
 let pinned = true;
 let saveTimer = null;
+let editor = null;
 
-function flushText() {
-  clearTimeout(saveTimer);
-  window.api.update({ text: editor.value });
+function currentMarkdown() {
+  return editor.storage.markdown.getMarkdown();
 }
 
+// Debounced while typing.
 function scheduleSave() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => window.api.update({ text: editor.value }), 300);
+  saveTimer = setTimeout(() => window.api.update({ text: currentMarkdown() }), 300);
 }
 
-function showPreview() {
-  preview.innerHTML = window.api.renderMarkdown(editor.value);
-  editor.hidden = true;
-  preview.hidden = false;
-}
-
-function showEditor() {
-  preview.hidden = true;
-  editor.hidden = false;
-  editor.focus();
-  const end = editor.value.length;
-  editor.setSelectionRange(end, end);
+// Immediate — on blur and before the window closes.
+function flushSave() {
+  if (!editor) return;
+  clearTimeout(saveTimer);
+  window.api.update({ text: currentMarkdown() });
 }
 
 function applyColor(color) {
@@ -42,19 +40,6 @@ function applyPin(on) {
   pinBtn.classList.toggle('active', on);
   pinBtn.title = on ? 'Unpin' : 'Pin on top';
 }
-
-// Editing: debounce while typing, render on blur.
-editor.addEventListener('input', scheduleSave);
-editor.addEventListener('blur', () => {
-  flushText();
-  if (editor.value.trim()) showPreview();
-});
-
-// Click rendered note to edit it again (without following markdown links).
-preview.addEventListener('click', (event) => {
-  if (event.target.closest('a')) event.preventDefault();
-  showEditor();
-});
 
 // Color palette.
 colorBtn.addEventListener('click', (event) => {
@@ -81,16 +66,25 @@ pinBtn.addEventListener('click', () => {
 newBtn.addEventListener('click', () => window.api.create());
 deleteBtn.addEventListener('click', () => window.api.delete());
 
-// Load this window's note record and render it.
+window.addEventListener('beforeunload', flushSave);
+
+// Load this window's note and mount the always-on live markdown editor.
 (async () => {
   const note = await window.api.getNote();
   if (!note) return;
-  editor.value = note.text || '';
   applyColor(note.color || 'yellow');
   applyPin(note.alwaysOnTop !== false);
-  if (editor.value.trim()) {
-    showPreview();
-  } else {
-    showEditor();
-  }
+
+  editor = new Editor({
+    element: editorEl,
+    extensions: [
+      StarterKit,
+      Markdown.configure({ breaks: true }),
+      Placeholder.configure({ placeholder: 'Write something…' }),
+    ],
+    content: note.text || '',
+    autofocus: 'end',
+    onUpdate: scheduleSave,
+    onBlur: flushSave,
+  });
 })();
