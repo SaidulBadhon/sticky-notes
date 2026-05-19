@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self';"
+    />
+    <title>Sticky Note</title>
+    <link rel="stylesheet" href="note.css" />
+  </head>
+  <body class="note note--yellow">
+    <header class="toolbar">
+      <div class="toolbar__group">
+        <button class="btn" id="colorBtn" title="Change color" aria-label="Change color">
+          <span class="color-dot"></span>
+        </button>
+        <div class="palette" id="palette" hidden>
+          <button class="swatch swatch--yellow" data-color="yellow" title="Yellow"></button>
+          <button class="swatch swatch--pink" data-color="pink" title="Pink"></button>
+          <button class="swatch swatch--blue" data-color="blue" title="Blue"></button>
+          <button class="swatch swatch--green" data-color="green" title="Green"></button>
+        </div>
+      </div>
+      <div class="toolbar__spacer"></div>
+      <div class="toolbar__group">
+        <button class="btn" id="pinBtn" title="Pin on top" aria-label="Pin on top">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"
+            />
+          </svg>
+        </button>
+        <button class="btn" id="newBtn" title="New note" aria-label="New note">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              d="M12 5v14M5 12h14"
+            />
+          </svg>
+        </button>
+        <button class="btn" id="deleteBtn" title="Delete note" aria-label="Delete note">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              d="M6 6l12 12M18 6L6 18"
+            />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="body">
+      <div class="editor" id="editor"></div>
+    </main>
+
+    <script src="note.bundle.js"></script>
+  </body>
+</html>
