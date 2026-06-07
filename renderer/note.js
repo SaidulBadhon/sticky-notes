@@ -2,6 +2,7 @@ import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from 'tiptap-markdown';
+import { createDictation } from './whisper/dictation.js';
 
 const editorEl = document.getElementById('editor');
 const palette = document.getElementById('palette');
@@ -9,10 +10,13 @@ const colorBtn = document.getElementById('colorBtn');
 const pinBtn = document.getElementById('pinBtn');
 const newBtn = document.getElementById('newBtn');
 const deleteBtn = document.getElementById('deleteBtn');
+const closeBtn = document.getElementById('closeBtn');
+const micBtn = document.getElementById('micBtn');
 
 let pinned = true;
 let saveTimer = null;
 let editor = null;
+let dictation = null;
 
 function currentMarkdown() {
   return editor.storage.markdown.getMarkdown();
@@ -41,6 +45,24 @@ function applyPin(on) {
   pinBtn.title = on ? 'Unpin' : 'Pin on top';
 }
 
+// Reflect the dictation controller's state on the mic button.
+function updateMicButton(state, detail) {
+  micBtn.classList.remove('active', 'btn--busy');
+  micBtn.disabled = false;
+  if (state === 'recording') {
+    micBtn.classList.add('active');
+    micBtn.title = 'Stop dictation';
+  } else if (state === 'transcribing') {
+    micBtn.classList.add('btn--busy');
+    micBtn.disabled = true;
+    micBtn.title = detail || 'Transcribing…';
+  } else if (state === 'error') {
+    micBtn.title = 'Dictation unavailable — click to retry';
+  } else {
+    micBtn.title = 'Dictate';
+  }
+}
+
 // Color palette.
 colorBtn.addEventListener('click', (event) => {
   event.stopPropagation();
@@ -58,15 +80,19 @@ document.addEventListener('click', () => {
   palette.hidden = true;
 });
 
-// Pin toggle, new note, delete note.
+// Pin toggle, new note, delete note, close note.
 pinBtn.addEventListener('click', () => {
   applyPin(!pinned);
   window.api.update({ alwaysOnTop: pinned });
 });
 newBtn.addEventListener('click', () => window.api.create());
 deleteBtn.addEventListener('click', () => window.api.delete());
+closeBtn.addEventListener('click', () => window.api.close());
 
-window.addEventListener('beforeunload', flushSave);
+window.addEventListener('beforeunload', () => {
+  flushSave();
+  if (dictation) dictation.destroy();
+});
 
 // Load this window's note and mount the always-on live markdown editor.
 (async () => {
@@ -87,4 +113,10 @@ window.addEventListener('beforeunload', flushSave);
     onUpdate: scheduleSave,
     onBlur: flushSave,
   });
+
+  dictation = createDictation(editor, {
+    onState: updateMicButton,
+    onCommit: flushSave,
+  });
+  micBtn.addEventListener('click', () => dictation.toggle());
 })();

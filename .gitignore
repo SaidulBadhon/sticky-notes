@@ -1,5 +1,7 @@
 node_modules/
 dist/
 renderer/note.bundle.js
+renderer/whisper/vendor/
+renderer/whisper/whisper.worker.bundle.js
 *.log
 .DS_Store

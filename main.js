@@ -1,4 +1,14 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage } = require('electron');
+const {
+  app,
+  BrowserWindow,
+  Tray,
+  Menu,
+  ipcMain,
+  dialog,
+  nativeImage,
+  session,
+  systemPreferences,
+} = require('electron');
 const path = require('path');
 const crypto = require('crypto');
 const store = require('./notes-store');
@@ -20,6 +30,7 @@ const CASCADE_OFFSET = 28;
 let notes = [];
 const windows = new Map(); // id -> BrowserWindow
 let tray = null;
+let isQuitting = false;
 
 function persist() {
   store.save(notes);
@@ -106,6 +117,13 @@ function createNoteWindow(note) {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event) => event.preventDefault());
 
+  // TEMP diagnostics: relay renderer + worker console output to the terminal.
+  win.webContents.on('console-message', (e, level, message) => {
+    const lvl = e && e.level !== undefined ? e.level : level;
+    const msg = e && e.message !== undefined ? e.message : message;
+    console.log('[renderer]', lvl, '|', msg);
+  });
+
   // Show the note on every Space and over full-screen apps (macOS only).
   if (isMac) {
     win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
@@ -120,6 +138,13 @@ function createNoteWindow(note) {
   };
   win.on('move', saveBounds);
   win.on('resize', saveBounds);
+  // Closing (✕ / Cmd+W) only hides the note; it is destroyed for real on
+  // delete (win.destroy) or app quit (isQuitting).
+  win.on('close', (event) => {
+    if (isQuitting) return;
+    event.preventDefault();
+    win.hide();
+  });
   win.on('closed', () => windows.delete(note.id));
 
   win.loadFile(path.join(__dirname, 'renderer', 'note.html'));
@@ -148,7 +173,7 @@ function deleteNote(id) {
   notes = notes.filter((n) => n.id !== id);
   windows.delete(id);
   store.saveNow(notes);
-  if (win && !win.isDestroyed()) win.close();
+  if (win && !win.isDestroyed()) win.destroy();
 }
 
 function showAll() {
@@ -208,14 +233,51 @@ function registerIpc() {
 
   ipcMain.on('note:create', () => spawnNote());
 
-  ipcMain.on('note:delete', (event) => {
-    const id = noteIdForWindow(BrowserWindow.fromWebContents(event.sender));
-    if (id) deleteNote(id);
+  // Hide the window — the note record is kept and reopens via tray "Show All".
+  ipcMain.on('note:close', (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (win && !win.isDestroyed()) win.hide();
   });
+
+  // Deleting is permanent, so confirm before removing the note record.
+  ipcMain.on('note:delete', async (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const id = noteIdForWindow(win);
+    if (!id) return;
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'warning',
+      buttons: ['Cancel', 'Delete'],
+      defaultId: 0,
+      cancelId: 0,
+      message: 'Delete this note?',
+      detail: 'This note will be permanently removed.',
+    });
+    if (response === 1) deleteNote(id);
+  });
+}
+
+// Allow note windows to capture the microphone for speech-to-text dictation.
+function grantMicrophoneAccess() {
+  session.defaultSession.setPermissionRequestHandler((wc, permission, callback) => {
+    console.log('[main] permission request:', permission);
+    callback(permission === 'media');
+  });
+  session.defaultSession.setPermissionCheckHandler((wc, permission) => permission === 'media');
+  if (isMac) {
+    const status = systemPreferences.getMediaAccessStatus('microphone');
+    console.log('[main] microphone access status:', status);
+    if (status !== 'granted') {
+      systemPreferences
+        .askForMediaAccess('microphone')
+        .then((ok) => console.log('[main] askForMediaAccess ->', ok))
+        .catch((e) => console.log('[main] askForMediaAccess error:', e));
+    }
+  }
 }
 
 app.whenReady().then(() => {
   if (isMac && app.dock) app.dock.hide();
+  grantMicrophoneAccess();
   registerIpc();
   buildTray();
 
@@ -230,4 +292,7 @@ app.whenReady().then(() => {
 // Tray app: stay alive even when every note window is closed.
 app.on('window-all-closed', () => {});
 
-app.on('before-quit', () => store.saveNow(notes));
+app.on('before-quit', () => {
+  isQuitting = true;
+  store.saveNow(notes);
+});

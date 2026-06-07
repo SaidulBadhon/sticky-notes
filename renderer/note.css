@@ -138,6 +138,29 @@ body {
   background: rgba(0, 0, 0, 0.14);
 }
 
+/* Mic button: red + pulsing while recording */
+#micBtn.active {
+  opacity: 1;
+  color: #c0392b;
+  animation: micPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes micPulse {
+  0%, 100% { background: rgba(192, 57, 43, 0.16); }
+  50% { background: rgba(192, 57, 43, 0.34); }
+}
+
+/* Mic button: gentle pulse while transcribing */
+.btn--busy {
+  cursor: progress;
+  animation: micBusy 1s ease-in-out infinite;
+}
+
+@keyframes micBusy {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.7; }
+}
+
 /* ---- Note body -------------------------------------------------------- */
 .body {
   flex: 1;
