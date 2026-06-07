@@ -279,3 +279,35 @@ body {
   background: rgba(0, 0, 0, 0.32);
   background-clip: content-box;
 }
+
+/* ---- Timer bar -------------------------------------------------------- */
+.timerbar {
+  -webkit-app-region: drag;
+  display: flex;
+  align-items: center;
+  flex: 0 0 26px;
+  padding: 0 6px;
+  gap: 2px;
+  background: var(--note-bar);
+}
+
+.timerbar__time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.5px;
+  color: #3a342e;
+  opacity: 0.45;
+  transition: opacity 0.12s ease;
+}
+
+body.timer-running .timerbar__time {
+  opacity: 1;
+  font-weight: 600;
+}
+
+/* Play/pause icon swap driven by the button's data-state */
+#timerToggleBtn .icon-pause { display: none; }
+#timerToggleBtn[data-state="running"] .icon-play { display: none; }
+#timerToggleBtn[data-state="running"] .icon-pause { display: block; }
+#timerToggleBtn.active { opacity: 1; }

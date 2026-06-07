@@ -3,6 +3,7 @@ import StarterKit from '@tiptap/starter-kit';
 import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from 'tiptap-markdown';
 import { createDictation } from './whisper/dictation.js';
+import * as timer from '../lib/timer.js';
 
 const editorEl = document.getElementById('editor');
 const palette = document.getElementById('palette');
@@ -12,11 +13,16 @@ const newBtn = document.getElementById('newBtn');
 const deleteBtn = document.getElementById('deleteBtn');
 const closeBtn = document.getElementById('closeBtn');
 const micBtn = document.getElementById('micBtn');
+const timeReadout = document.getElementById('timeReadout');
+const timerToggleBtn = document.getElementById('timerToggleBtn');
+const timerResetBtn = document.getElementById('timerResetBtn');
 
 let pinned = true;
 let saveTimer = null;
 let editor = null;
 let dictation = null;
+let timerState = { accumulatedMs: 0, runningSince: null };
+let tickHandle = null;
 
 function currentMarkdown() {
   return editor.storage.markdown.getMarkdown();
@@ -63,6 +69,56 @@ function updateMicButton(state, detail) {
   }
 }
 
+// Render the timer readout + running styling from the current state.
+function renderTimer() {
+  timeReadout.textContent = timer.format(timer.elapsed(timerState, Date.now()));
+  const running = timer.isRunning(timerState);
+  document.body.classList.toggle('timer-running', running);
+  timerToggleBtn.classList.toggle('active', running);
+  timerToggleBtn.dataset.state = running ? 'running' : 'paused';
+  timerToggleBtn.title = running ? 'Pause timer' : 'Start timer';
+}
+
+function startTick() {
+  stopTick();
+  tickHandle = setInterval(renderTimer, 1000);
+}
+
+function stopTick() {
+  if (tickHandle) {
+    clearInterval(tickHandle);
+    tickHandle = null;
+  }
+}
+
+function persistTimer() {
+  window.api.update({ timer: timerState });
+}
+
+function onToggleTimer() {
+  const now = Date.now();
+  if (timer.isRunning(timerState)) {
+    timerState = timer.pause(timerState, now);
+    stopTick();
+  } else {
+    timerState = timer.start(timerState, now);
+    startTick();
+  }
+  persistTimer();
+  renderTimer();
+}
+
+function onResetTimer() {
+  if (timer.elapsed(timerState, Date.now()) >= 60000 &&
+      !window.confirm('Reset the timer for this note?')) {
+    return;
+  }
+  timerState = timer.reset();
+  stopTick();
+  persistTimer();
+  renderTimer();
+}
+
 // Color palette.
 colorBtn.addEventListener('click', (event) => {
   event.stopPropagation();
@@ -100,6 +156,12 @@ window.addEventListener('beforeunload', () => {
   if (!note) return;
   applyColor(note.color || 'yellow');
   applyPin(note.alwaysOnTop !== false);
+
+  timerState = timer.normalizeTimer(note.timer);
+  renderTimer();
+  if (timer.isRunning(timerState)) startTick();
+  timerToggleBtn.addEventListener('click', onToggleTimer);
+  timerResetBtn.addEventListener('click', onResetTimer);
 
   editor = new Editor({
     element: editorEl,

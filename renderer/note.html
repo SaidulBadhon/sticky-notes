@@ -88,6 +88,24 @@
       <div class="editor" id="editor"></div>
     </main>
 
+    <footer class="timerbar">
+      <span class="timerbar__time" id="timeReadout">0:00</span>
+      <div class="toolbar__spacer"></div>
+      <button class="btn" id="timerToggleBtn" data-state="paused" title="Start timer" aria-label="Start timer">
+        <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M8 5v14l11-7z" />
+        </svg>
+        <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M7 5h4v14H7zM13 5h4v14h-4z" />
+        </svg>
+      </button>
+      <button class="btn" id="timerResetBtn" title="Reset timer" aria-label="Reset timer">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M19 12a7 7 0 1 1-2.05-4.95M19 4v4h-4" />
+        </svg>
+      </button>
+    </footer>
+
     <script src="note.bundle.js"></script>
   </body>
 </html>
