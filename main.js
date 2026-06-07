@@ -12,6 +12,7 @@ const {
 const path = require('path');
 const crypto = require('crypto');
 const store = require('./notes-store');
+const timerLib = require('./lib/timer');
 
 const isMac = process.platform === 'darwin';
 
@@ -61,6 +62,7 @@ function normalizeNote(raw) {
       height: Number.isFinite(bounds.height) ? bounds.height : DEFAULT_SIZE.height,
     },
     alwaysOnTop: typeof raw.alwaysOnTop === 'boolean' ? raw.alwaysOnTop : true,
+    timer: timerLib.normalizeTimer(raw && raw.timer),
   };
 }
 
@@ -71,6 +73,7 @@ function makeNote(bounds) {
     color: 'yellow',
     bounds: { ...DEFAULT_SIZE, ...bounds },
     alwaysOnTop: true,
+    timer: timerLib.makeTimer(),
   };
 }
 
@@ -228,6 +231,9 @@ function registerIpc() {
       note.alwaysOnTop = patch.alwaysOnTop;
       applyAlwaysOnTop(win, patch.alwaysOnTop);
     }
+    if (patch.timer && typeof patch.timer === 'object') {
+      note.timer = timerLib.normalizeTimer(patch.timer);
+    }
     persist();
   });
 
@@ -294,5 +300,9 @@ app.on('window-all-closed', () => {});
 
 app.on('before-quit', () => {
   isQuitting = true;
+  const now = Date.now();
+  // Fold any in-progress run into its total so timers come back paused, never
+  // advanced by the time the app was closed.
+  for (const n of notes) n.timer = timerLib.pause(timerLib.normalizeTimer(n.timer), now);
   store.saveNow(notes);
 });
